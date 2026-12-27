@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { useLoad } from '../useLoad.js';
+import IngredientEditor from '../components/IngredientEditor.jsx';
 
 export default function RecipeFormPage() {
   const { id } = useParams();
@@ -10,8 +12,15 @@ export default function RecipeFormPage() {
     description: '',
     category: '',
     image_url: '',
-    cost_per_serving: ''
+    cost_per_serving: '',
+    meal_type: 'main',
+    cuisine: '',
+    prep_minutes: '30',
+    servings: '4',
+    instructions: ''
   });
+  const [ingredients, setIngredients] = useState([]);
+  const catalogue = useLoad('/api/ingredients');
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
@@ -42,8 +51,14 @@ export default function RecipeFormPage() {
             description: recipe.description || '',
             category: recipe.category || '',
             image_url: recipe.image_url || '',
-            cost_per_serving: String(recipe.cost_per_serving)
+            cost_per_serving: String(recipe.cost_per_serving),
+            meal_type: recipe.meal_type,
+            cuisine: recipe.cuisine || '',
+            prep_minutes: String(recipe.prep_minutes),
+            servings: String(recipe.servings),
+            instructions: recipe.instructions || ''
           });
+          setIngredients(recipe.ingredients.map((item) => ({ ingredient_id: String(item.ingredient_id), quantity: String(item.quantity) })));
         }
       } catch (err) {
         if (active) {
@@ -132,6 +147,10 @@ export default function RecipeFormPage() {
       setError('Category must be 100 characters or fewer.');
       return;
     }
+    if (ingredients.some((item) => !item.ingredient_id || !(Number(item.quantity) > 0))) {
+      setError('Choose every ingredient and give it an amount above 0, or remove the row.');
+      return;
+    }
 
     setSaving(true);
     try {
@@ -142,7 +161,13 @@ export default function RecipeFormPage() {
           description: form.description.trim(),
           category: form.category.trim(),
           image_url: form.image_url.trim(),
-          cost_per_serving: cost
+          cost_per_serving: cost,
+          meal_type: form.meal_type,
+          cuisine: form.cuisine.trim(),
+          prep_minutes: Number(form.prep_minutes),
+          servings: Number(form.servings),
+          instructions: form.instructions.trim(),
+          ingredients: ingredients.map((item) => ({ ingredient_id: Number(item.ingredient_id), quantity: Number(item.quantity) }))
         })
       });
       navigate('/recipes');
@@ -259,6 +284,34 @@ export default function RecipeFormPage() {
                     )}
                   </div>
                 )}
+              </div>
+              <div className="form-row recipe-form-row">
+                <div className="field">
+                  <label htmlFor="meal_type">Meal</label>
+                  <select id="meal_type" name="meal_type" value={form.meal_type} onChange={handleChange}>
+                    <option value="main">Lunch or dinner</option>
+                    <option value="breakfast">Breakfast</option>
+                  </select>
+                </div>
+                <div className="field">
+                  <label htmlFor="cuisine">Cuisine</label>
+                  <input id="cuisine" name="cuisine" placeholder="e.g. Jordanian" maxLength={40} value={form.cuisine} onChange={handleChange} />
+                </div>
+              </div>
+              <div className="form-row recipe-form-row">
+                <div className="field">
+                  <label htmlFor="prep_minutes">Cooking time (minutes)</label>
+                  <input id="prep_minutes" name="prep_minutes" type="number" min={1} value={form.prep_minutes} onChange={handleChange} />
+                </div>
+                <div className="field">
+                  <label htmlFor="servings">Servings</label>
+                  <input id="servings" name="servings" type="number" min={1} value={form.servings} onChange={handleChange} />
+                </div>
+              </div>
+              <IngredientEditor catalogue={catalogue.data?.ingredients || []} rows={ingredients} onChange={setIngredients} />
+              <div className="field">
+                <label htmlFor="instructions">How to make it</label>
+                <textarea id="instructions" name="instructions" rows={5} placeholder="Write each step on a new line" value={form.instructions} onChange={handleChange} />
               </div>
               {error && <p className="error error-banner" role="alert">{error}</p>}
               <div className="actions recipe-form-actions">
