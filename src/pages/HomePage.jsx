@@ -52,22 +52,22 @@ export default function HomePage() {
           <div className="card home-step">
             <span className="step-number">1</span>
             <div>
-              <h3>Set a budget</h3>
-              <p>Choose your spending limit and number of people.</p>
+              <h3>Answer a few questions</h3>
+              <p>Tell us your household, diet, allergies and budget.</p>
             </div>
           </div>
           <div className="card home-step">
             <span className="step-number">2</span>
             <div>
-              <h3>Pick meals</h3>
-              <p>Add your favourite recipes to your meal plan.</p>
+              <h3>Get your meals</h3>
+              <p>See a plan made from what your supermarket has in stock.</p>
             </div>
           </div>
           <div className="card home-step">
             <span className="step-number">3</span>
             <div>
-              <h3>Stay within it</h3>
-              <p>Track your total cost and remaining budget.</p>
+              <h3>Shop within budget</h3>
+              <p>Take your shopping list with you and track what you spend.</p>
             </div>
           </div>
         </div>

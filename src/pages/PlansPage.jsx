@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-
-function money(value) {
-  return Number(value).toFixed(2) + ' JOD';
-}
+import { count, money, people as peopleText } from '../format.js';
+import BudgetBar from '../components/BudgetBar.jsx';
 
 export default function PlansPage() {
   const [plans, setPlans] = useState([]);
@@ -102,8 +100,16 @@ export default function PlansPage() {
         </div>
       </div>
 
+      <div className="card generate-card">
+        <div>
+          <h2>Get a plan made for you</h2>
+          <p className="muted">Tell EatEase about your household, budget and supermarket. It chooses the meals and writes the shopping list.</p>
+        </div>
+        <Link to="/plans/new" className="btn btn-primary">Generate a Plan</Link>
+      </div>
+
       <div className="card create-plan-card">
-        <h2>Create a Plan</h2>
+        <h2>Or choose the meals yourself</h2>
         <form onSubmit={handleCreate} noValidate>
           <div className="create-plan-fields">
             <div className="field">
@@ -129,7 +135,7 @@ export default function PlansPage() {
       <div className="plans-list-header">
         <h2>Your Plans</h2>
         {!loading && !error && (
-          <span className="badge">{plans.length} {plans.length === 1 ? 'plan' : 'plans'}</span>
+          <span className="badge">{count(plans.length, 'plan')}</span>
         )}
       </div>
 
@@ -141,7 +147,7 @@ export default function PlansPage() {
       ) : plans.length === 0 ? (
         <div className="card empty-state">
           <h2>No meal plans yet</h2>
-          <p className="muted">Create a plan above to start choosing your meals.</p>
+          <p className="muted">Create a plan above to get started.</p>
         </div>
       ) : (
         <div className="plans-grid">
@@ -150,30 +156,24 @@ export default function PlansPage() {
             const budget = Number(plan.budget);
             const percentage = budget > 0 ? (total / budget) * 100 : 0;
             const remaining = budget - total;
-            const fillClass = percentage > 100 ? 'budget-fill over-budget' : percentage >= 90 ? 'budget-fill near-budget' : 'budget-fill';
 
             return (
               <article className="card plan-card" key={plan.id}>
                 <div className="plan-card-header">
                   <h3><Link to={'/plans/' + plan.id}>{plan.name}</Link></h3>
-                  <span className="badge">{plan.people} {Number(plan.people) === 1 ? 'person' : 'people'}</span>
+                  <span className="badge">{peopleText(plan.people)}</span>
                 </div>
+
+                <p className="muted plan-card-source">
+                  {plan.source === 'manual' ? 'Meals chosen by you' : (plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner') + ', ' + plan.supermarket_name}
+                </p>
 
                 <div className="plan-card-cost">
                   <strong>{money(total)}</strong>
                   <span>of {money(budget)}</span>
                 </div>
 
-                <div
-                  className="budget-bar budget-bar-mini"
-                  role="progressbar"
-                  aria-label={'Budget used for ' + plan.name}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(Math.min(Math.max(percentage, 0), 100))}
-                >
-                  <div className={fillClass} style={{ width: Math.min(Math.max(percentage, 0), 100) + '%' }} />
-                </div>
+                <BudgetBar total={total} budget={budget} label={'Budget used for ' + plan.name} mini />
 
                 <div className="plan-card-summary">
                   <span>{Math.round(percentage)}% of budget used</span>
