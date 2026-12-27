@@ -187,7 +187,7 @@ export default function GeneratedPlan({ data, onChange }) {
 
       <div className="card plan-source">
         <span className="badge">{plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner'}</span>
-        {plan.source_note && <p>{plan.source_note}</p>}
+        <p>{plan.source_note || 'Meals picked from what ' + supermarket.name + ' has in stock, to fit your answers and budget.'}</p>
       </div>
 
       {plan.answers.allergies.length > 0 && (

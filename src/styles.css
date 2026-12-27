@@ -2339,6 +2339,18 @@ input[type="radio"] {
   border-bottom: 0;
 }
 
+@media (min-width: 601px) {
+  .data-table td {
+    overflow-wrap: normal;
+  }
+
+  .data-table .btn,
+  .data-table .badge,
+  .data-table td[data-label="Price"] {
+    white-space: nowrap;
+  }
+}
+
 .table-actions {
   flex-wrap: nowrap;
   justify-content: flex-end;
@@ -2865,8 +2877,9 @@ input[type="radio"] {
 .chart-column {
   position: absolute;
   bottom: 0;
-  left: calc(50% - 12px);
-  width: 24px;
+  left: 50%;
+  width: min(24px, 70%);
+  transform: translateX(-50%);
   border-radius: 4px 4px 0 0;
   background: var(--accent);
 }
@@ -2877,8 +2890,9 @@ input[type="radio"] {
 
 .chart-budget {
   position: absolute;
-  left: calc(50% - 18px);
-  width: 36px;
+  left: 50%;
+  width: min(36px, 90%);
+  transform: translateX(-50%);
   border-top: 2px solid var(--text);
 }
 
@@ -2888,6 +2902,7 @@ input[type="radio"] {
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 400;
+  white-space: nowrap;
 }
 
 .chart-tooltip {
@@ -2962,5 +2977,24 @@ input[type="radio"] {
 @media (max-width: 600px) {
   .chart-week:nth-last-child(even) .chart-label {
     display: none;
+  }
+}
+
+@media (min-width: 1001px) {
+  .dashboard-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .nav-links {
+    flex-wrap: nowrap;
+  }
+
+  .nav-links a {
+    flex: 1 1 auto;
+    padding: var(--space-2) 2px;
+    font-size: 13px;
+    white-space: nowrap;
   }
 }

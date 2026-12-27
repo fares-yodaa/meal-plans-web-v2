@@ -126,9 +126,10 @@ export default function NewPlanPage() {
           return;
         }
         const saved = preferences.answers ? fromAnswers(preferences.answers) : startingForm;
-        const storeStillOpen = stores.supermarkets.some((store) => String(store.id) === saved.supermarket_id);
+        const openStores = stores.supermarkets.filter((store) => store.in_stock_count > 0);
+        const storeStillOpen = openStores.some((store) => String(store.id) === saved.supermarket_id);
         setForm({ ...saved, supermarket_id: storeStillOpen ? saved.supermarket_id : '' });
-        setSetup({ stores: stores.supermarkets, ai, kitchenCount: kitchen.items.length });
+        setSetup({ stores: openStores, ai, kitchenCount: kitchen.items.length });
       })
       .catch((err) => active && setLoadError(err.message));
     return () => {
@@ -272,7 +273,7 @@ export default function NewPlanPage() {
                 {setup.stores.map((store) => (
                   <label className="store-choice" key={store.id}>
                     <input type="radio" name="supermarket_id" value={store.id} checked={form.supermarket_id === String(store.id)} onChange={handleChange} />
-                    <span><strong>{store.name}</strong><span className="field-hint">{store.branch}, {store.city}. {store.in_stock_count} products in stock</span></span>
+                    <span><strong>{store.name}</strong><span className="field-hint">{store.branch === store.city ? store.city : store.branch + ', ' + store.city}. {store.in_stock_count} products in stock</span></span>
                   </label>
                 ))}
               </div>
