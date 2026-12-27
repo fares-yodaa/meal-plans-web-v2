@@ -1,0 +1,38 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { useAuth } from './AuthContext.jsx';
+import Navbar from './components/Navbar.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import HomePage from './pages/HomePage.jsx';
+import DashboardPage from './pages/DashboardPage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import RecipesPage from './pages/RecipesPage.jsx';
+import RecipeFormPage from './pages/RecipeFormPage.jsx';
+import PlansPage from './pages/PlansPage.jsx';
+import PlanDetailPage from './pages/PlanDetailPage.jsx';
+import UsersPage from './pages/UsersPage.jsx';
+
+export default function App() {
+  const { user, loading } = useAuth();
+
+  return (
+    <>
+      {!loading && <Navbar key={user ? user.id : 'visitor'} />}
+      <main className="container">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/recipes" element={<ProtectedRoute><RecipesPage /></ProtectedRoute>} />
+          <Route path="/recipes/new" element={<ProtectedRoute adminOnly><RecipeFormPage /></ProtectedRoute>} />
+          <Route path="/recipes/:id/edit" element={<ProtectedRoute adminOnly><RecipeFormPage /></ProtectedRoute>} />
+          <Route path="/plans" element={<ProtectedRoute><PlansPage /></ProtectedRoute>} />
+          <Route path="/plans/:id" element={<ProtectedRoute><PlanDetailPage /></ProtectedRoute>} />
+          <Route path="/users" element={<ProtectedRoute adminOnly><UsersPage /></ProtectedRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </>
+  );
+}
