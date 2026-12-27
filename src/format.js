@@ -1,7 +1,5 @@
 const UNIT_NAMES = { g: 'g', ml: 'ml', pc: 'pieces' };
 
-export const ALLERGENS = ['gluten', 'dairy', 'egg', 'nuts', 'sesame', 'fish', 'soy'];
-
 export function money(value) {
   return Number(value).toFixed(2) + ' JOD';
 }
@@ -31,6 +29,10 @@ export function amount(quantity, unit) {
 
 export function capitalise(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function shortDate(value) {
+  return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 export function groupBy(items, key) {

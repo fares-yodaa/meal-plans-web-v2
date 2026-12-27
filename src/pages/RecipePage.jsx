@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { useLoad } from '../useLoad.js';
 import { amount, count, money } from '../format.js';
+import { EQUIPMENT, labelOf } from '../options.js';
 import MealSwap from '../components/MealSwap.jsx';
 import RecipeImage from '../components/RecipeImage.jsx';
 import { ErrorMessage, Loading } from '../components/Status.jsx';
@@ -16,9 +17,11 @@ export default function RecipePage() {
   const planId = params.get('plan');
   const mealId = planId && params.get('meal');
   const mealPath = '/api/plans/' + planId + '/meals/' + mealId;
-  const { data, error } = useLoad('/api/recipes/' + id);
+  const { data, error, setData } = useLoad('/api/recipes/' + id);
   const [swapping, setSwapping] = useState(false);
   const [swapError, setSwapError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   async function handleSwap(option) {
     setSwapping(true);
@@ -29,6 +32,19 @@ export default function RecipePage() {
     } catch (err) {
       setSwapError(err.message);
       setSwapping(false);
+    }
+  }
+
+  async function handleSave() {
+    setSaving(true);
+    setSaveError('');
+    try {
+      const { is_saved: isSaved } = await api('/api/recipes/' + id + '/save', { method: data.recipe.is_saved ? 'DELETE' : 'PUT' });
+      setData({ recipe: { ...data.recipe, is_saved: isSaved } });
+    } catch (err) {
+      setSaveError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -54,6 +70,15 @@ export default function RecipePage() {
           {recipe.description && <p className="muted">{recipe.description}</p>}
           {recipe.ingredients.length > 0 && (
             <p className="muted">{allergens.length > 0 ? 'Contains ' + allergens.join(', ') + '.' : 'No listed allergens.'} Always check the product label.</p>
+          )}
+          {recipe.nutrition && <p className="muted">About {recipe.nutrition.kcal} kcal, {recipe.nutrition.protein} g protein and {recipe.nutrition.carbs} g carbohydrates per serving (estimate).</p>}
+          {recipe.equipment.length > 0 && <p className="muted">Cook it with: {recipe.equipment.map((tool) => labelOf(EQUIPMENT, tool).toLowerCase()).join(' or ')}.</p>}
+          {recipe.status !== 'approved' && <p className="alert alert-warning">{recipe.status === 'pending' ? 'This recipe is waiting for an admin to approve it.' : 'This recipe was rejected, so shoppers cannot see it.'}</p>}
+          <ErrorMessage>{saveError}</ErrorMessage>
+          {user.role === 'shopper' && (
+            <button type="button" className={recipe.is_saved ? 'btn btn-secondary' : 'btn btn-primary'} aria-pressed={recipe.is_saved} disabled={saving} onClick={handleSave}>
+              {recipe.is_saved ? 'Remove from saved' : 'Save recipe'}
+            </button>
           )}
           {user.role === 'admin' && <Link className="btn btn-secondary" to={'/recipes/' + recipe.id + '/edit'}>Edit recipe</Link>}
         </div>

@@ -8,6 +8,7 @@ export default function RecipeCard({ recipe }) {
       <div className="recipe-details">
         <div className="recipe-meta">
           {recipe.category && <span className="badge">{recipe.category}</span>}
+          {recipe.is_saved && <span className="badge badge-dark">Saved</span>}
           <span className="price-pill">{Number(recipe.cost_per_serving).toFixed(2)} JOD / serving</span>
         </div>
         <h2><Link to={'/recipes/' + recipe.id}>{recipe.title}</Link></h2>

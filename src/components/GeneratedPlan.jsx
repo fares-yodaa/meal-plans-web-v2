@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, downloadFile } from '../api.js';
 import { amount, capitalise, groupBy, money, people } from '../format.js';
+import { PLAN_LENGTHS, labelOf } from '../options.js';
 import BudgetBar, { budgetStatus } from './BudgetBar.jsx';
 import { useConfirm } from './Dialog.jsx';
+import FilterChips from './FilterChips.jsx';
 import MealSwap from './MealSwap.jsx';
 import PlanSteps from './PlanSteps.jsx';
 import RecipeImage from './RecipeImage.jsx';
+import ShareDialog from './ShareDialog.jsx';
 import ShoppingList from './ShoppingList.jsx';
 import StoreCompare from './StoreCompare.jsx';
 import { ErrorMessage } from './Status.jsx';
@@ -32,7 +35,7 @@ function EditForm({ plan, busy, onSave, onCancel }) {
 
   return (
     <form className="card plan-edit-form" onSubmit={handleSubmit} noValidate>
-      <h2>Edit Plan</h2>
+      <h2>Edit plan</h2>
       <div className="form-row">
         <div className="field">
           <label htmlFor="edit-plan-name">Plan name</label>
@@ -45,7 +48,7 @@ function EditForm({ plan, busy, onSave, onCancel }) {
       </div>
       <ErrorMessage>{error}</ErrorMessage>
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save Changes'}</button>
+        <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={busy}>Cancel</button>
       </div>
     </form>
@@ -79,6 +82,8 @@ export default function GeneratedPlan({ data, onChange }) {
   const navigate = useNavigate();
   const [confirm, confirmDialog] = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [week, setWeek] = useState(1);
   const [tab, setTab] = useState('meals');
   const [swapping, setSwapping] = useState(null);
   const [busy, setBusy] = useState('');
@@ -86,6 +91,8 @@ export default function GeneratedPlan({ data, onChange }) {
   const [success, setSuccess] = useState('');
   const path = '/api/plans/' + plan.id;
   const status = budgetStatus(total, plan.budget);
+  const weeks = [...new Set(meals.map((meal) => meal.week))];
+  const storeName = plan.several_supermarkets ? 'several supermarkets' : supermarket?.name || 'a supermarket that has been removed';
 
   async function run(action, work) {
     setBusy(action);
@@ -125,7 +132,7 @@ export default function GeneratedPlan({ data, onChange }) {
 
   function handleMove(store) {
     setSwapping(null);
-    return change('move', '/supermarket', 'PUT', { supermarket_id: store.id }, 'Your plan now uses ' + store.name + '.');
+    return change('move', '/supermarket', 'PUT', { supermarket_id: store.id }, 'Your plan now uses ' + (store.id ? store.name : 'several supermarkets') + '.');
   }
 
   function handleRegenerate() {
@@ -148,24 +155,26 @@ export default function GeneratedPlan({ data, onChange }) {
   return (
     <section className="plan-detail-page">
       {confirmDialog}
+      {sharing && <ShareDialog path={path} name={plan.name} onClose={() => setSharing(false)} />}
       <Link className="back-link detail-back" to="/plans">← Back to my plans</Link>
       <PlanSteps current={2} />
       <div className="page-header">
         <div>
           <h1 className="plan-title">{plan.name}</h1>
           <p className="page-description">
-            {people(plan.people)}, shopping at {supermarket.name}, {supermarket.branch}
+            {labelOf(PLAN_LENGTHS, plan.answers.days)}, {people(plan.people)}, shopping at {storeName}{supermarket && ', ' + supermarket.branch}
           </p>
         </div>
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={() => run('pdf', () => downloadFile(path + '/pdf', plan.name + '.pdf'))} disabled={busy !== ''}>
             {busy === 'pdf' ? 'Preparing...' : 'Download PDF'}
           </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setSharing(true)} disabled={busy !== ''}>Share list</button>
           <button type="button" className="btn btn-secondary" onClick={handleRegenerate} disabled={busy !== ''}>
-            {busy === 'regenerate' ? 'Making a new plan...' : 'Generate Again'}
+            {busy === 'regenerate' ? 'Making a new plan...' : 'Regenerate'}
           </button>
-          {!editing && <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)} disabled={busy !== ''}>Edit Plan</button>}
-          <button type="button" className="btn btn-danger-soft" onClick={handleDelete} disabled={busy !== ''}>Delete Plan</button>
+          {!editing && <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)} disabled={busy !== ''}>Edit plan</button>}
+          <button type="button" className="btn btn-danger-soft" onClick={handleDelete} disabled={busy !== ''}>Delete plan</button>
         </div>
       </div>
 
@@ -189,7 +198,7 @@ export default function GeneratedPlan({ data, onChange }) {
 
       <div className="card plan-source">
         <span className="badge">{plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner'}</span>
-        <p>{plan.source_note || 'Meals picked from what ' + supermarket.name + ' has in stock, to fit your answers and budget.'}</p>
+        <p>{plan.source_note || 'Meals picked from what is in stock at ' + storeName + ', to fit your answers and budget.'}</p>
       </div>
 
       {plan.answers.allergies.length > 0 && (
@@ -206,7 +215,8 @@ export default function GeneratedPlan({ data, onChange }) {
       <div className={'two-column plan-detail-layout show-' + tab}>
         <div className="stack plan-meals">
           <h2 className="section-title detail-section-title">Meals</h2>
-          {groupBy(meals, 'day_of_week').map(([day, dayMeals]) => (
+          {weeks.length > 1 && <FilterChips label="Week" options={weeks.map((number) => [number, 'Week ' + number])} value={week} onChange={setWeek} />}
+          {groupBy(meals.filter((meal) => meal.week === week), 'day_of_week').map(([day, dayMeals]) => (
             <article className="card day-row" key={day}>
               <h3>{day}</h3>
               <div className="day-meals">
@@ -247,9 +257,9 @@ export default function GeneratedPlan({ data, onChange }) {
         </div>
 
         <div className="stack plan-shopping">
-          <ShoppingList items={items} path={path} onChange={(next) => onChange({ ...data, shopping_items: next })} />
+          <ShoppingList items={items} byStore={plan.several_supermarkets} path={path} onChange={(next) => onChange({ ...data, shopping_items: next })} />
           <KitchenCard plan={plan} busy={busy !== ''} onUse={() => change('kitchen', '/use-kitchen', 'POST', null, 'My Kitchen is updated.')} />
-          <StoreCompare path={path} busy={busy !== ''} onMove={handleMove} version={total + '-' + plan.budget + '-' + supermarket.id} />
+          <StoreCompare path={path} busy={busy !== ''} onMove={handleMove} version={total + '-' + plan.budget + '-' + supermarket?.id} />
         </div>
       </div>
     </section>

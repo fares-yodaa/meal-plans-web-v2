@@ -16,6 +16,10 @@ import NewPlanPage from './pages/NewPlanPage.jsx';
 import RecipePage from './pages/RecipePage.jsx';
 import SpendingPage from './pages/SpendingPage.jsx';
 import StorePage from './pages/StorePage.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import SettingsPage from './pages/SettingsPage.jsx';
+import SharedListPage from './pages/SharedListPage.jsx';
+import StoreProfilePage from './pages/StoreProfilePage.jsx';
 import SupermarketsPage from './pages/SupermarketsPage.jsx';
 
 export default function App() {
@@ -31,7 +35,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/recipes" element={<ProtectedRoute><RecipesPage /></ProtectedRoute>} />
-          <Route path="/recipes/new" element={<ProtectedRoute roles={['admin']}><RecipeFormPage /></ProtectedRoute>} />
+          <Route path="/recipes/new" element={<ProtectedRoute roles={['admin', 'supermarket']}><RecipeFormPage /></ProtectedRoute>} />
           <Route path="/recipes/:id/edit" element={<ProtectedRoute roles={['admin']}><RecipeFormPage /></ProtectedRoute>} />
           <Route path="/plans" element={<ProtectedRoute roles={['shopper']}><PlansPage /></ProtectedRoute>} />
           <Route path="/plans/new" element={<ProtectedRoute roles={['shopper']}><NewPlanPage /></ProtectedRoute>} />
@@ -44,6 +48,11 @@ export default function App() {
           <Route path="/products/new" element={<ProtectedRoute roles={['supermarket']}><StorePage key="new" adding /></ProtectedRoute>} />
           <Route path="/products/:id/edit" element={<ProtectedRoute roles={['supermarket']}><StorePage key="edit" /></ProtectedRoute>} />
           <Route path="/supermarkets" element={<ProtectedRoute roles={['admin']}><SupermarketsPage /></ProtectedRoute>} />
+          <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/profile/:section" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+          <Route path="/store-profile" element={<ProtectedRoute roles={['supermarket']}><StoreProfilePage /></ProtectedRoute>} />
+          <Route path="/settings" element={<ProtectedRoute roles={['admin']}><SettingsPage /></ProtectedRoute>} />
+          <Route path="/shared/:token" element={<SharedListPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

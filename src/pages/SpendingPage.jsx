@@ -50,7 +50,7 @@ export default function SpendingPage() {
         <div className="card empty-state">
           <h2>No generated plans in this time</h2>
           <p className="muted">Generate a plan and its planned cost will appear here.</p>
-          <Link to="/plans/new" className="btn btn-primary">Generate a Plan</Link>
+          <Link to="/plans/new" className="btn btn-primary">+ New plan</Link>
         </div>
       )}
       {data && data.summary.plans > 0 && (

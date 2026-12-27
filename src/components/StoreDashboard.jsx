@@ -5,6 +5,7 @@ import { ErrorMessage, Loading } from './Status.jsx';
 
 const statusMessages = {
   pending: 'Your supermarket is waiting for an admin to approve it. You can add products now, and shoppers will see them once it is approved.',
+  rejected: 'An admin did not approve your supermarket, so shoppers cannot plan with it. Check that your store profile is correct, then contact an admin.',
   suspended: 'Your supermarket is suspended, so shoppers cannot plan with it at the moment.'
 };
 

@@ -7,6 +7,8 @@ import BudgetBar, { budgetStatus } from '../components/BudgetBar.jsx';
 import AdminDashboard from '../components/AdminDashboard.jsx';
 import StoreDashboard from '../components/StoreDashboard.jsx';
 
+const SHOWN_PLANS = 3;
+
 const intros = {
   shopper: 'Here is an overview of your meal plans and spending.',
   supermarket: 'Here is how your supermarket is doing on EatEase.',
@@ -53,7 +55,7 @@ export default function DashboardPage() {
   }, [user.role, user.id]);
 
   const latest = plans[0];
-  const otherPlans = plans.slice(1);
+  const otherPlans = plans.slice(1, 1 + SHOWN_PLANS);
   const total = latest ? Number(latest.total_cost) : 0;
   const budget = latest ? Number(latest.budget) : 0;
   const remaining = budget - total;
@@ -115,7 +117,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="dashboard-actions">
-              <Link to={'/plans/' + latest.id} className="btn btn-primary">Open Plan</Link>
+              <Link to={'/plans/' + latest.id} className="btn btn-primary">Open plan</Link>
             </div>
           </article>
 
@@ -138,7 +140,7 @@ export default function DashboardPage() {
                         {money(plan.total_cost)} of {money(plan.budget)} | {people(plan.people)}
                       </p>
                     </div>
-                    <Link to={'/plans/' + plan.id} className="btn btn-secondary">Open Plan</Link>
+                    <Link to={'/plans/' + plan.id} className="btn btn-secondary">Open plan</Link>
                   </article>
                 ))}
               </div>

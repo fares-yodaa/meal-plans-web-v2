@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { money, people as peopleText } from '../format.js';
+import { PLAN_LENGTHS, labelOf } from '../options.js';
 import FilterChips from '../components/FilterChips.jsx';
 import { useConfirm } from '../components/Dialog.jsx';
 import BudgetBar, { budgetStatus } from '../components/BudgetBar.jsx';
@@ -129,7 +130,7 @@ export default function PlansPage() {
       ) : plans.length === 0 ? (
         <div className="empty-state empty-dashed">
           <h2>No saved plans yet</h2>
-          <p className="muted">Set your budget and answer 8 quick questions. EatEase will build meals that stay under your limit.</p>
+          <p className="muted">Set your budget and answer a few quick questions. EatEase will build meals that stay under your limit.</p>
           <Link to="/plans/new" className="btn btn-primary">Create my first plan</Link>
         </div>
       ) : shown.length === 0 ? (
@@ -153,7 +154,7 @@ export default function PlansPage() {
                 </div>
 
                 <p className="muted plan-card-source">
-                  {plan.source === 'manual' ? 'Meals chosen by you' : (plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner') + ', ' + plan.supermarket_name}, {peopleText(plan.people)}
+                  {plan.source === 'manual' ? 'Meals chosen by you' : (plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner') + ', ' + (plan.several_supermarkets ? 'several supermarkets' : plan.supermarket_name || 'supermarket removed') + ', ' + labelOf(PLAN_LENGTHS, plan.days)}, {peopleText(plan.people)}
                 </p>
 
                 <div className="plan-card-cost">
@@ -169,7 +170,7 @@ export default function PlansPage() {
                 </div>
 
                 <div className="actions plan-card-actions">
-                  <Link className="btn btn-primary" to={'/plans/' + plan.id}>Open</Link>
+                  <Link className="btn btn-secondary" to={'/plans/' + plan.id}>Open</Link>
                   <button
                     type="button"
                     className="btn btn-danger-soft"
@@ -202,7 +203,7 @@ export default function PlansPage() {
               <input id="plan-people" name="people" type="text" inputMode="numeric" value={form.people} onChange={handleChange} required />
             </div>
             <button className="btn btn-primary create-plan-submit" type="submit" disabled={saving || loading}>
-              {saving ? 'Creating...' : 'Create Plan'}
+              {saving ? 'Creating...' : 'Create plan'}
             </button>
           </div>
           {formError && <p className="error error-banner add-error" role="alert">{formError}</p>}

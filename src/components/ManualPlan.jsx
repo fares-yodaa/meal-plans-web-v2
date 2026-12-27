@@ -172,15 +172,15 @@ export default function ManualPlan({ initialData }) {
         <h1 className="plan-title">{plan.name}</h1>
         <div className="actions">
           {!editing && (
-            <button type="button" className="btn btn-secondary" onClick={openEdit} disabled={busy}>Edit Plan</button>
+            <button type="button" className="btn btn-secondary" onClick={openEdit} disabled={busy}>Edit plan</button>
           )}
-          <button type="button" className="btn btn-danger-soft" onClick={handleDelete} disabled={busy}>Delete Plan</button>
+          <button type="button" className="btn btn-danger-soft" onClick={handleDelete} disabled={busy}>Delete plan</button>
         </div>
       </div>
 
       {editing && (
         <form className="card plan-edit-form" onSubmit={handleEdit} noValidate>
-          <h2>Edit Plan</h2>
+          <h2>Edit plan</h2>
           <div className="plan-edit-fields">
             <div className="field">
               <label htmlFor="edit-plan-name">Plan name</label>
@@ -197,7 +197,7 @@ export default function ManualPlan({ initialData }) {
           </div>
           {editError && <p className="error error-banner" role="alert">{editError}</p>}
           <div className="actions">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save Changes'}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button>
             <button type="button" className="btn btn-secondary" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
           </div>
         </form>
@@ -208,7 +208,7 @@ export default function ManualPlan({ initialData }) {
 
       <div className="card plan-overview">
         <div className="plan-overview-header">
-          <h2>Budget Overview</h2>
+          <h2>Budget overview</h2>
           <span className={status.badgeClass}>{status.text}</span>
         </div>
         <div className="plan-overview-stats">
@@ -238,7 +238,7 @@ export default function ManualPlan({ initialData }) {
 
       <div className="two-column plan-detail-layout">
         <div className="stack">
-          <h2 className="section-title detail-section-title">Meals by Day</h2>
+          <h2 className="section-title detail-section-title">Meals by day</h2>
           {meals.length === 0 ? (
             <div className="card empty-state">
               <h2>No meals added yet</h2>
@@ -279,7 +279,7 @@ export default function ManualPlan({ initialData }) {
         </div>
 
         <div className="card add-meal-card">
-          <h2>Add a Recipe</h2>
+          <h2>Add a recipe</h2>
           <form onSubmit={handleAdd} noValidate>
             <div className="add-meal-fields">
               <div className="field">
@@ -306,7 +306,7 @@ export default function ManualPlan({ initialData }) {
               </p>
             )}
             {recipes.length === 0 && <p>No recipes available.</p>}
-            <button className="btn btn-primary full-width" type="submit" disabled={busy || recipes.length === 0}>Add to Plan</button>
+            <button className="btn btn-primary full-width" type="submit" disabled={busy || recipes.length === 0}>Add to plan</button>
             {addError && <p className="error error-banner add-error" role="alert">{addError}</p>}
           </form>
         </div>
