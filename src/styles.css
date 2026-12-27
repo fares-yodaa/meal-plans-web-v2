@@ -3813,3 +3813,8 @@ button.chip.active:hover:not(:disabled) {
 .product-fields .field:has(textarea) {
   grid-column: 1 / -1;
 }
+
+.muted + .btn,
+.dialog p + .share-link {
+  margin-top: var(--space-3);
+}
