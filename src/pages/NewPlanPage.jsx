@@ -144,6 +144,7 @@ export default function NewPlanPage() {
   }, []);
 
   function setValue(name, value) {
+    setError('');
     setForm((current) => ({ ...current, [name]: value }));
   }
 
