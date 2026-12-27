@@ -2,24 +2,29 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { count, money, people } from '../format.js';
+import BudgetBar, { budgetStatus } from '../components/BudgetBar.jsx';
+import StoreDashboard from '../components/StoreDashboard.jsx';
 
-function money(value) {
-  return Number(value).toFixed(2) + ' JOD';
-}
-
-function people(value) {
-  return value + (Number(value) === 1 ? ' person' : ' people');
-}
+const intros = {
+  shopper: 'Here is an overview of your meal plans and spending.',
+  supermarket: 'Here is how your supermarket is doing on EatEase.',
+  admin: 'Manage your EatEase users, supermarkets and recipes.'
+};
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
+  const isStore = user.role === 'supermarket';
   const [plans, setPlans] = useState([]);
-  const [counts, setCounts] = useState({ users: 0, recipes: 0 });
+  const [counts, setCounts] = useState({ users: 0, recipes: 0, supermarkets: 0, pending: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isStore) {
+      return undefined;
+    }
     let active = true;
 
     async function loadDashboard() {
@@ -27,14 +32,17 @@ export default function DashboardPage() {
       setError('');
       try {
         if (isAdmin) {
-          const [usersData, recipesData] = await Promise.all([
+          const [usersData, recipesData, storesData] = await Promise.all([
             api('/api/users'),
-            api('/api/recipes')
+            api('/api/recipes'),
+            api('/api/supermarkets')
           ]);
           if (active) {
             setCounts({
               users: usersData.users.length,
-              recipes: recipesData.recipes.length
+              recipes: recipesData.recipes.length,
+              supermarkets: storesData.supermarkets.length,
+              pending: storesData.supermarkets.filter((store) => store.status === 'pending').length
             });
           }
         } else {
@@ -59,24 +67,15 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [isAdmin, user.id]);
+  }, [isAdmin, isStore, user.id]);
 
   const latest = plans[0];
   const otherPlans = plans.slice(1);
   const total = latest ? Number(latest.total_cost) : 0;
   const budget = latest ? Number(latest.budget) : 0;
-  const percentage = budget > 0 ? (total / budget) * 100 : 0;
   const remaining = budget - total;
 
-  let badgeClass = 'badge';
-  let badgeText = 'Within budget';
-  if (percentage > 100) {
-    badgeClass = 'badge badge-danger';
-    badgeText = 'Over budget';
-  } else if (percentage >= 90) {
-    badgeClass = 'badge badge-warning';
-    badgeText = percentage === 100 ? 'Budget reached' : 'Near budget';
-  }
+  const status = budgetStatus(total, budget);
 
   return (
     <section>
@@ -84,15 +83,17 @@ export default function DashboardPage() {
         <div>
           <h1>Welcome back, {user.name}</h1>
           <p className="muted">
-            {isAdmin ? 'Manage your EatEase users and recipes.' : 'Here is an overview of your meal plans and spending.'}
+            {intros[user.role]}
           </p>
         </div>
-        {!isAdmin && (
-          <Link to="/plans" className="btn btn-primary">New plan</Link>
+        {user.role === 'shopper' && (
+          <Link to="/plans/new" className="btn btn-primary">New plan</Link>
         )}
       </div>
 
-      {loading ? (
+      {isStore ? (
+        <StoreDashboard />
+      ) : loading ? (
         <p>Loading dashboard...</p>
       ) : error ? (
         <p className="error error-banner" role="alert">{error}</p>
@@ -104,6 +105,14 @@ export default function DashboardPage() {
             <p className="muted">People with an EatEase account.</p>
             <div className="actions dashboard-actions">
               <Link to="/users" className="btn btn-primary">Manage Users</Link>
+            </div>
+          </article>
+          <article className="card dashboard-stat">
+            <h2>Supermarkets</h2>
+            <p className="stat-number">{counts.supermarkets}</p>
+            <p className="muted">{counts.pending === 0 ? 'All supermarkets are reviewed.' : count(counts.pending, 'supermarket') + ' waiting for approval.'}</p>
+            <div className="actions dashboard-actions">
+              <Link to="/supermarkets" className="btn btn-primary">Manage Supermarkets</Link>
             </div>
           </article>
           <article className="card dashboard-stat">
@@ -119,8 +128,8 @@ export default function DashboardPage() {
       ) : plans.length === 0 ? (
         <div className="card dashboard-empty">
           <h2>Your first meal plan starts here</h2>
-          <p className="muted">Set a budget and choose meals you enjoy. Your plans and spending will appear here.</p>
-          <Link to="/plans" className="btn btn-primary">Create your first plan</Link>
+          <p className="muted">Answer a few questions and get a plan with a shopping list that fits your budget.</p>
+          <Link to="/plans/new" className="btn btn-primary">Create your first plan</Link>
         </div>
       ) : (
         <>
@@ -130,7 +139,7 @@ export default function DashboardPage() {
                 <p className="dashboard-label">Latest plan</p>
                 <h2>{latest.name}</h2>
               </div>
-              <span className={badgeClass}>{badgeText}</span>
+              <span className={status.badgeClass}>{status.text}</span>
             </div>
 
             <div className="dashboard-cost">
@@ -138,22 +147,10 @@ export default function DashboardPage() {
               <span className="muted">of {money(budget)} budget</span>
             </div>
 
-            <div
-              className="budget-bar"
-              role="progressbar"
-              aria-label="Budget used"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(Math.min(percentage, 100))}
-            >
-              <div
-                className={percentage > 100 ? 'budget-fill over-budget' : percentage >= 90 ? 'budget-fill near-budget' : 'budget-fill'}
-                style={{ width: Math.min(Math.max(percentage, 0), 100) + '%' }}
-              />
-            </div>
+            <BudgetBar total={total} budget={budget} />
 
             <div className="dashboard-summary">
-              <span>{Math.round(percentage)}% of budget used</span>
+              <span>{Math.round(status.percentage)}% of budget used</span>
               <span>
                 {remaining >= 0 ? money(remaining) + ' remaining' : money(Math.abs(remaining)) + ' over budget'}
               </span>
