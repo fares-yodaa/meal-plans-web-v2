@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 
+const links = {
+  shopper: [['/dashboard', 'Dashboard'], ['/recipes', 'Recipes'], ['/plans', 'My Plans'], ['/kitchen', 'My Kitchen'], ['/spending', 'Spending']],
+  supermarket: [['/dashboard', 'Dashboard'], ['/products', 'Products'], ['/recipes', 'Recipes']],
+  admin: [['/dashboard', 'Dashboard'], ['/recipes', 'Recipes'], ['/supermarkets', 'Supermarkets'], ['/users', 'Users']]
+};
+
 export default function Navbar() {
   const { user, logout, updateName } = useAuth();
   const [editing, setEditing] = useState(false);
@@ -60,10 +66,7 @@ export default function Navbar() {
             EatEase
           </Link>
           <div className="nav-links">
-            <NavLink to="/dashboard">Dashboard</NavLink>
-            <NavLink to="/recipes">Recipes</NavLink>
-            <NavLink to="/plans">My Plans</NavLink>
-            {user.role === 'admin' && <NavLink to="/users">Users</NavLink>}
+            {links[user.role].map(([path, label]) => <NavLink key={path} to={path}>{label}</NavLink>)}
           </div>
           <div className="nav-user">
             <span className="user-name">{user.name}</span>

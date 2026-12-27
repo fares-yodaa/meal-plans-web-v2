@@ -1,5 +1,23 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
+export async function downloadFile(path, fileName) {
+  let response;
+  try {
+    response = await fetch(API_URL + path, { headers: { Authorization: 'Bearer ' + localStorage.getItem('token') } });
+  } catch {
+    throw new Error('Cannot connect to the server. Please try again.');
+  }
+  if (!response.ok) {
+    throw new Error('The file could not be downloaded. Please try again.');
+  }
+
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(await response.blob());
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 export async function api(path, options = {}) {
   const token = localStorage.getItem('token');
   const headers = { 'Content-Type': 'application/json' };
@@ -23,6 +41,7 @@ export async function api(path, options = {}) {
   if (!response.ok) {
     const error = new Error(data?.message || data?.error || 'Something went wrong. Please try again.');
     error.status = response.status;
+    error.data = data;
     throw error;
   }
 

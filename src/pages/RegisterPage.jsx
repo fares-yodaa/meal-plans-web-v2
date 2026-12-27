@@ -7,6 +7,8 @@ export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('shopper');
+  const [store, setStore] = useState({ name: '', branch: '', city: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -27,9 +29,14 @@ export default function RegisterPage() {
       return;
     }
 
+    if (role === 'supermarket' && Object.values(store).some((value) => value.trim().length < 2)) {
+      setError('Please enter the supermarket name, branch and city.');
+      return;
+    }
+
     setSaving(true);
     try {
-      await register(name.trim(), email.trim(), password);
+      await register({ name: name.trim(), email: email.trim(), password, role, ...(role === 'supermarket' && { store }) });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -54,6 +61,13 @@ export default function RegisterPage() {
       </div>
       <form onSubmit={handleSubmit}>
         <div className="field">
+          <label htmlFor="role">I am a</label>
+          <select id="role" value={role} onChange={(event) => setRole(event.target.value)}>
+            <option value="shopper">Shopper planning meals</option>
+            <option value="supermarket">Supermarket selling products</option>
+          </select>
+        </div>
+        <div className="field">
           <label htmlFor="name">Name</label>
           <input id="name" placeholder="Your name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
         </div>
@@ -66,6 +80,23 @@ export default function RegisterPage() {
           <input id="password" type="password" autoComplete="new-password" aria-describedby="password-hint" value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
           <p id="password-hint" className="field-hint">Use at least 6 characters.</p>
         </div>
+        {role === 'supermarket' && (
+          <>
+            {[['name', 'Supermarket name'], ['branch', 'Branch'], ['city', 'City']].map(([key, label]) => (
+              <div className="field" key={key}>
+                <label htmlFor={'store-' + key}>{label}</label>
+                <input
+                  id={'store-' + key}
+                  value={store[key]}
+                  onChange={(event) => setStore((current) => ({ ...current, [key]: event.target.value }))}
+                  maxLength={key === 'city' ? 60 : 80}
+                  required
+                />
+              </div>
+            ))}
+            <p className="field-hint field">An admin approves new supermarkets before shoppers see them.</p>
+          </>
+        )}
         {error && <p className="error error-banner" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary full-width" disabled={saving}>
           {saving ? 'Creating account...' : 'Create Account'}

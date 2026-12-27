@@ -37,10 +37,10 @@ export function AuthProvider({ children }) {
     saveSession(data);
   }
 
-  async function register(name, email, password) {
+  async function register(account) {
     const data = await api('/api/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password })
+      body: JSON.stringify(account)
     });
     saveSession(data);
   }
