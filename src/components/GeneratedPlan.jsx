@@ -214,6 +214,11 @@ export default function GeneratedPlan({ data, onChange }) {
                       <span>
                         {capitalise(meal.slot)}, {meal.is_leftover ? 'leftovers from the day before' : meal.prep_minutes + ' min, about ' + money(meal.cost)}
                       </span>
+                      {(data.replacements || []).filter((item) => item.recipe_id === meal.recipe_id).map((item) => (
+                        <span className="replacement-note" key={item.original}>
+                          Note: This meal uses {item.replacement} instead of {item.original}.
+                        </span>
+                      ))}
                     </div>
                     {!meal.is_leftover && (
                       <button
