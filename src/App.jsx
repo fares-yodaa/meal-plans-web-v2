@@ -11,8 +11,10 @@ import RecipeFormPage from './pages/RecipeFormPage.jsx';
 import PlansPage from './pages/PlansPage.jsx';
 import PlanDetailPage from './pages/PlanDetailPage.jsx';
 import UsersPage from './pages/UsersPage.jsx';
+import KitchenPage from './pages/KitchenPage.jsx';
 import NewPlanPage from './pages/NewPlanPage.jsx';
 import RecipePage from './pages/RecipePage.jsx';
+import SpendingPage from './pages/SpendingPage.jsx';
 import StorePage from './pages/StorePage.jsx';
 import SupermarketsPage from './pages/SupermarketsPage.jsx';
 
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="/plans/:id" element={<ProtectedRoute roles={['shopper']}><PlanDetailPage /></ProtectedRoute>} />
           <Route path="/users" element={<ProtectedRoute roles={['admin']}><UsersPage /></ProtectedRoute>} />
           <Route path="/recipes/:id" element={<ProtectedRoute><RecipePage /></ProtectedRoute>} />
+          <Route path="/kitchen" element={<ProtectedRoute roles={['shopper']}><KitchenPage /></ProtectedRoute>} />
+          <Route path="/spending" element={<ProtectedRoute roles={['shopper']}><SpendingPage /></ProtectedRoute>} />
           <Route path="/products" element={<ProtectedRoute roles={['supermarket']}><StorePage /></ProtectedRoute>} />
           <Route path="/supermarkets" element={<ProtectedRoute roles={['admin']}><SupermarketsPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
