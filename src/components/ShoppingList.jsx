@@ -25,7 +25,7 @@ export default function ShoppingList({ items, path, onChange }) {
   return (
     <div className="card shopping-list">
       <div className="day-card-header">
-        <h2>Shopping List</h2>
+        <h2>Shopping list</h2>
         <span className="badge">{bought} of {items.length} bought</span>
       </div>
       <ErrorMessage>{error}</ErrorMessage>
@@ -41,6 +41,7 @@ export default function ShoppingList({ items, path, onChange }) {
           ))}
         </div>
       ))}
+      <p className="shopping-total"><span>Total</span><strong>{money(items.reduce((sum, item) => sum + Number(item.line_cost), 0))}</strong></p>
     </div>
   );
 }

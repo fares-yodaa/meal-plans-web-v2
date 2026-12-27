@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useLoad } from '../useLoad.js';
 import { count, groupBy, money, unitName } from '../format.js';
+import { useConfirm } from '../components/Dialog.jsx';
 import { ErrorMessage, Loading } from '../components/Status.jsx';
 
 const LOW_STOCK = 10;
@@ -41,7 +43,7 @@ function StockBadge({ stock }) {
   if (stock === 0) {
     return <span className="badge badge-danger">Out of stock</span>;
   }
-  return <span className={stock <= LOW_STOCK ? 'badge badge-warning' : 'badge'}>{stock} in stock</span>;
+  return <span className={stock <= LOW_STOCK ? 'badge badge-warning' : 'badge'}>{stock <= LOW_STOCK ? 'Low stock' : 'In stock'}</span>;
 }
 
 function ProductForm({ product, ingredients, onSaved, onCancel }) {
@@ -79,8 +81,7 @@ function ProductForm({ product, ingredients, onSaved, onCancel }) {
   }
 
   return (
-    <form className="card plan-edit-form" onSubmit={handleSubmit} noValidate>
-      <h2>{product ? 'Edit Product' : 'Add Product'}</h2>
+    <form onSubmit={handleSubmit} noValidate>
       <div className="product-fields">
         <div className="field">
           <label htmlFor="ingredient_id">Ingredient</label>
@@ -116,23 +117,26 @@ function ProductForm({ product, ingredients, onSaved, onCancel }) {
       </div>
       <ErrorMessage>{error}</ErrorMessage>
       <div className="actions">
-        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Product'}</button>
+        <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save product'}</button>
         <button type="button" className="btn btn-secondary" onClick={onCancel} disabled={saving}>Cancel</button>
       </div>
     </form>
   );
 }
 
-export default function StorePage() {
+export default function StorePage({ adding = false }) {
+  const navigate = useNavigate();
+  const { id } = useParams();
+  const [confirm, confirmDialog] = useConfirm();
   const store = useLoad('/api/my-store');
   const catalogue = useLoad('/api/ingredients');
-  const [editing, setEditing] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [category, setCategory] = useState('');
   const [error, setError] = useState('');
 
   async function handleDelete(product) {
-    if (!window.confirm('Delete ' + product.name + '?')) {
+    if (!(await confirm({ title: 'Delete this product?', text: product.name + ' will be removed from your inventory. Plans that already use it keep the old price. This cannot be undone.', action: 'Delete product' }))) {
       return;
     }
     setError('');
@@ -144,65 +148,98 @@ export default function StorePage() {
     }
   }
 
-  function openForm(product) {
-    setEditing(product);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  const closeForm = () => navigate('/products');
 
   if (!store.data) {
     return store.error ? <ErrorMessage>{store.error}</ErrorMessage> : <Loading>Loading your products...</Loading>;
   }
 
-  const { products } = store.data;
-  const shown = products.filter((product) => filters[filter].test(product) && product.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const { products, summary } = store.data;
+
+  if (adding || id) {
+    const editing = products.find((product) => String(product.id) === id);
+    return (
+      <section className="product-page">
+        <Link className="back-link detail-back" to="/products">← Back to inventory</Link>
+        <h1>{editing ? 'Edit product' : 'Add product'}</h1>
+        <ErrorMessage>{catalogue.error}</ErrorMessage>
+        {id && !editing ? (
+          <ErrorMessage>Product not found.</ErrorMessage>
+        ) : (
+          <ProductForm product={editing} ingredients={catalogue.data?.ingredients || []} onSaved={closeForm} onCancel={closeForm} />
+        )}
+      </section>
+    );
+  }
+
+  const categories = [...new Set(products.map((product) => product.category))].sort();
+  const shown = products.filter((product) => filters[filter].test(product) && (!category || product.category === category) && product.name.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
     <section>
+      {confirmDialog}
       <div className="page-header">
         <div>
-          <h1>Products</h1>
-          <p className="page-description">Keep prices and stock right, so shoppers get plans they can really buy.</p>
+          <h1>Inventory</h1>
+          <p className="page-description">{store.data.store.name}, {store.data.store.branch}</p>
         </div>
-        {!editing && <button type="button" className="btn btn-primary" onClick={() => openForm({})}>Add Product</button>}
+        <Link to="/products/new" className="btn btn-primary">+ Add product</Link>
       </div>
 
-      {editing && (
-        <ProductForm
-          key={editing.id || 'new'}
-          product={editing.id ? editing : null}
-          ingredients={catalogue.data?.ingredients || []}
-          onSaved={() => { setEditing(null); store.reload(); }}
-          onCancel={() => setEditing(null)}
-        />
-      )}
-      <ErrorMessage>{error || catalogue.error}</ErrorMessage>
+      <ErrorMessage>{error}</ErrorMessage>
 
-      <div className="card filter-bar">
-        <input type="search" aria-label="Search products" placeholder="Search products..." value={search} onChange={(event) => setSearch(event.target.value)} />
-        <select aria-label="Stock level" value={filter} onChange={(event) => setFilter(event.target.value)}>
-          {Object.entries(filters).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
-        </select>
-        <span className="muted">{count(shown.length, 'product')}</span>
+      <div className="stat-cards">
+        <div className="card stat-card"><span>Total products</span><strong>{summary.products}</strong></div>
+        <div className="card stat-card"><span>Low stock</span><strong>{summary.low_stock}</strong></div>
+        <div className="card stat-card"><span>Out of stock</span><strong>{summary.out_of_stock}</strong></div>
       </div>
 
-      {shown.length === 0 ? (
-        <div className="card empty-state"><h2>No products found</h2><p className="muted">Try another search or stock level.</p></div>
+      <div className="filter-bar">
+        <div className="filter-search">
+          <label htmlFor="product-search">Search</label>
+          <input id="product-search" type="search" placeholder="Search products..." value={search} onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <div>
+          <label htmlFor="product-category">Category</label>
+          <select id="product-category" value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">All categories</option>
+            {categories.map((item) => <option key={item}>{item}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="product-stock">Stock level</label>
+          <select id="product-stock" value={filter} onChange={(event) => setFilter(event.target.value)}>
+            {Object.entries(filters).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {products.length === 0 ? (
+        <div className="empty-state empty-dashed">
+          <h2>No products yet</h2>
+          <p className="muted">Add your first product. Plans can only use supermarkets that have products and prices.</p>
+          <Link to="/products/new" className="btn btn-primary">+ Add product</Link>
+        </div>
+      ) : shown.length === 0 ? (
+        <div className="empty-state empty-dashed"><h2>No products found</h2><p className="muted">Try another search, category or stock level.</p></div>
       ) : (
         <div className="card table-wrapper data-table">
           <table>
             <thead>
-              <tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th><span className="sr-only">Actions</span></th></tr>
+              <tr><th>Product</th><th>Category</th><th>Unit</th><th>Price</th><th>In stock</th><th>Status</th><th><span className="sr-only">Actions</span></th></tr>
             </thead>
             <tbody>
               {shown.map((product) => (
                 <tr key={product.id}>
                   <td data-label="Product"><strong>{product.name}</strong></td>
                   <td data-label="Category">{product.category}</td>
+                  <td data-label="Unit">{product.pack_label}</td>
                   <td data-label="Price">{money(product.price)}</td>
-                  <td data-label="Stock"><StockBadge stock={product.stock} /></td>
+                  <td data-label="In stock">{product.stock}</td>
+                  <td data-label="Status"><StockBadge stock={product.stock} /></td>
                   <td data-label="Actions">
                     <div className="actions table-actions">
-                      <button type="button" className="btn btn-secondary" onClick={() => openForm(product)} aria-label={'Edit ' + product.name}>Edit</button>
+                      <Link className="btn btn-secondary" to={'/products/' + product.id + '/edit'} aria-label={'Edit ' + product.name}>Edit</Link>
                       <button type="button" className="btn btn-danger-soft" onClick={() => handleDelete(product)} aria-label={'Delete ' + product.name}>Delete</button>
                     </div>
                   </td>
@@ -212,6 +249,7 @@ export default function StorePage() {
           </table>
         </div>
       )}
+      <p className="field-hint">Showing {shown.length} of {count(products.length, 'product')}</p>
     </section>
   );
 }

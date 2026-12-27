@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api, downloadFile } from '../api.js';
-import { amount, capitalise, count, groupBy, money, people } from '../format.js';
+import { amount, capitalise, groupBy, money, people } from '../format.js';
 import BudgetBar, { budgetStatus } from './BudgetBar.jsx';
+import { useConfirm } from './Dialog.jsx';
 import MealSwap from './MealSwap.jsx';
+import PlanSteps from './PlanSteps.jsx';
 import RecipeImage from './RecipeImage.jsx';
 import ShoppingList from './ShoppingList.jsx';
 import StoreCompare from './StoreCompare.jsx';
@@ -75,7 +77,9 @@ function KitchenCard({ plan, busy, onUse }) {
 export default function GeneratedPlan({ data, onChange }) {
   const { plan, supermarket, meals, shopping_items: items, total_cost: total, remaining_budget: remaining } = data;
   const navigate = useNavigate();
+  const [confirm, confirmDialog] = useConfirm();
   const [editing, setEditing] = useState(false);
+  const [tab, setTab] = useState('meals');
   const [swapping, setSwapping] = useState(null);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -131,8 +135,8 @@ export default function GeneratedPlan({ data, onChange }) {
     });
   }
 
-  function handleDelete() {
-    if (!window.confirm('Delete ' + plan.name + ' and its meals?')) {
+  async function handleDelete() {
+    if (!(await confirm({ title: 'Delete this plan?', text: plan.name + ', its meals and its shopping list will be removed. This cannot be undone.', action: 'Delete plan' }))) {
       return;
     }
     run('delete', async () => {
@@ -143,7 +147,9 @@ export default function GeneratedPlan({ data, onChange }) {
 
   return (
     <section className="plan-detail-page">
-      <Link className="back-link detail-back" to="/plans">← Back to My Plans</Link>
+      {confirmDialog}
+      <Link className="back-link detail-back" to="/plans">← Back to my plans</Link>
+      <PlanSteps current={2} />
       <div className="page-header">
         <div>
           <h1 className="plan-title">{plan.name}</h1>
@@ -167,22 +173,18 @@ export default function GeneratedPlan({ data, onChange }) {
       <ErrorMessage>{error}</ErrorMessage>
       {success && <p className="alert alert-success" role="status">{success}</p>}
 
-      <div className="card plan-overview">
-        <div className="plan-overview-header">
-          <h2>Budget Overview</h2>
+      <div className="stat-cards">
+        <div className="card stat-card"><span>Budget</span><strong>{money(plan.budget)}</strong></div>
+        <div className="card stat-card"><span>Shopping list total</span><strong>{money(total)}</strong></div>
+        <div className="card stat-card">
+          <span>{remaining < 0 ? 'Over budget' : 'Left over'}</span>
+          <strong>{money(Math.abs(remaining))}</strong>
           <span className={status.badgeClass}>{status.text}</span>
         </div>
-        <div className="plan-overview-stats">
-          <div><span>Shopping total</span><strong>{money(total)}</strong></div>
-          <div><span>{remaining < 0 ? 'Over budget' : 'Remaining'}</span><strong>{money(Math.abs(remaining))}</strong></div>
-          <div><span>Budget</span><strong>{money(plan.budget)}</strong></div>
-          <div><span>Meals</span><strong>{meals.length}</strong></div>
-        </div>
+      </div>
+      <div className="plan-progress">
         <BudgetBar total={total} budget={plan.budget} />
-        <div className="plan-overview-footer">
-          <span>{Math.round(status.percentage)}% of budget used</span>
-          <span>The total is the price of the full packs you need to buy</span>
-        </div>
+        <p>{Math.round(status.percentage)}% of budget used. The total is the price of the full packs you need to buy.</p>
       </div>
 
       <div className="card plan-source">
@@ -196,51 +198,55 @@ export default function GeneratedPlan({ data, onChange }) {
         </p>
       )}
 
-      <div className="two-column plan-detail-layout">
-        <div className="stack">
-          <h2 className="section-title detail-section-title">Meals by Day</h2>
+      <div className="tabs plan-tabs">
+        <button type="button" className={tab === 'meals' ? 'tab active' : 'tab'} aria-pressed={tab === 'meals'} onClick={() => setTab('meals')}>Meals</button>
+        <button type="button" className={tab === 'shopping' ? 'tab active' : 'tab'} aria-pressed={tab === 'shopping'} onClick={() => setTab('shopping')}>Shopping list</button>
+      </div>
+
+      <div className={'two-column plan-detail-layout show-' + tab}>
+        <div className="stack plan-meals">
+          <h2 className="section-title detail-section-title">Meals</h2>
           {groupBy(meals, 'day_of_week').map(([day, dayMeals]) => (
-            <article className="card day-card" key={day}>
-              <div className="day-card-header">
-                <h3>{day}</h3>
-                <span>{count(dayMeals.length, 'meal')}</span>
-              </div>
-              {dayMeals.map((meal) => (
-                <div key={meal.id}>
-                  <div className="meal-row">
-                    <RecipeImage recipe={meal} className="meal-image" />
-                    <div className="meal-info">
-                      <strong><Link to={'/recipes/' + meal.recipe_id}>{meal.title}</Link></strong>
-                      <span>
-                        {capitalise(meal.slot)}, {meal.is_leftover ? 'leftovers from the day before' : meal.prep_minutes + ' min, about ' + money(meal.cost)}
-                      </span>
-                      {(data.replacements || []).filter((item) => item.recipe_id === meal.recipe_id).map((item) => (
-                        <span className="replacement-note" key={item.original}>
-                          Note: This meal uses {item.replacement} instead of {item.original}.
+            <article className="card day-row" key={day}>
+              <h3>{day}</h3>
+              <div className="day-meals">
+                {dayMeals.map((meal) => (
+                  <div key={meal.id}>
+                    <div className="meal-row">
+                      <RecipeImage recipe={meal} className="meal-image" />
+                      <div className="meal-info">
+                        <strong><Link to={'/recipes/' + meal.recipe_id + (meal.is_leftover ? '' : '?plan=' + plan.id + '&meal=' + meal.id)}>{meal.title}</Link></strong>
+                        <span>
+                          {capitalise(meal.slot)}, {meal.is_leftover ? 'leftovers from the day before' : meal.prep_minutes + ' min, about ' + money(meal.cost)}
                         </span>
-                      ))}
+                        {(data.replacements || []).filter((item) => item.recipe_id === meal.recipe_id).map((item) => (
+                          <span className="replacement-note" key={item.original}>
+                            Note: This meal uses {item.replacement} instead of {item.original}.
+                          </span>
+                        ))}
+                      </div>
+                      {!meal.is_leftover && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary meal-remove"
+                          disabled={busy !== ''}
+                          aria-expanded={swapping === meal.id}
+                          aria-label={'Swap ' + meal.title + ' on ' + day}
+                          onClick={() => setSwapping(swapping === meal.id ? null : meal.id)}
+                        >
+                          {swapping === meal.id ? 'Close' : 'Swap'}
+                        </button>
+                      )}
                     </div>
-                    {!meal.is_leftover && (
-                      <button
-                        type="button"
-                        className="btn btn-secondary meal-remove"
-                        disabled={busy !== ''}
-                        aria-expanded={swapping === meal.id}
-                        aria-label={'Swap ' + meal.title + ' on ' + day}
-                        onClick={() => setSwapping(swapping === meal.id ? null : meal.id)}
-                      >
-                        {swapping === meal.id ? 'Close' : 'Swap'}
-                      </button>
-                    )}
+                    {swapping === meal.id && <MealSwap path={path + '/meals/' + meal.id + '/options'} busy={busy !== ''} onChoose={handleSwap} />}
                   </div>
-                  {swapping === meal.id && <MealSwap path={path + '/meals/' + meal.id + '/options'} busy={busy !== ''} onChoose={handleSwap} />}
-                </div>
-              ))}
+                ))}
+              </div>
             </article>
           ))}
         </div>
 
-        <div className="stack">
+        <div className="stack plan-shopping">
           <ShoppingList items={items} path={path} onChange={(next) => onChange({ ...data, shopping_items: next })} />
           <KitchenCard plan={plan} busy={busy !== ''} onUse={() => change('kitchen', '/use-kitchen', 'POST', null, 'My Kitchen is updated.')} />
           <StoreCompare path={path} busy={busy !== ''} onMove={handleMove} version={total + '-' + plan.budget + '-' + supermarket.id} />

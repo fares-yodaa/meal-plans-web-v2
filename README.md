@@ -1,6 +1,6 @@
 # EatEase Web, version 2
 
-React and Vite frontend for EatEase, a meal planning and budget app. Version 2 is built on the version 1 code and keeps its design. It needs the version 2 API.
+React and Vite frontend for EatEase, a meal planning and budget app. Version 2 is built on the version 1 code and has its own black and white design, which follows the [Figma wireframes](https://www.figma.com/design/vZJE0jOBbf1SnwFs6dVNwh/EatEase). It needs the version 2 API.
 
 Product prices and stock are sample data, not real prices from the supermarkets named in the app.
 
@@ -48,6 +48,7 @@ Shopper demo login: `shopper@mealplan.local` / `Shopper123!`. The admin and supe
 | One Plan | `/plans/:id` | Shopper |
 | My Kitchen | `/kitchen` | Shopper |
 | Spending | `/spending` | Shopper |
-| Products | `/products` | Supermarket |
+| Inventory | `/products` | Supermarket |
+| Add or Edit Product | `/products/new`, `/products/:id/edit` | Supermarket |
 | Supermarkets | `/supermarkets` | Admin |
 | Users | `/users` | Admin |

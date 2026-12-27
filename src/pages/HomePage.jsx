@@ -38,36 +38,39 @@ export default function HomePage() {
   return (
     <div className="home">
       <section className="home-hero">
-        <span className="badge">Welcome to EatEase</span>
-        <h1>Plan your weekly meals and stay on budget without the guesswork.</h1>
-        <div className="actions home-actions">
-          <Link to="/register" className="btn btn-primary">Get started</Link>
-          <Link to="/login" className="btn btn-secondary">Sign in</Link>
+        <div>
+          <h1>Cook more.<br />Spend less.</h1>
+          <p>Tell EatEase your budget and supermarket. Get a week of meals and one shopping list that fits.</p>
+          <div className="actions">
+            <Link to="/register" className="btn btn-primary">Start planning</Link>
+            <Link to="/register?role=supermarket" className="btn btn-secondary">I'm a supermarket</Link>
+          </div>
         </div>
+        <img src={featuredRecipes[0].image} alt="A large plate of mansaf" />
       </section>
 
-      <section className="home-section">
+      <section className="home-section home-band" id="how">
         <h2>How it works</h2>
         <div className="home-steps">
           <div className="card home-step">
             <span className="step-number">1</span>
             <div>
-              <h3>Answer a few questions</h3>
-              <p>Tell us your household, diet, allergies and budget.</p>
+              <h3>Set your budget</h3>
+              <p>Pick a supermarket and how much you can spend.</p>
             </div>
           </div>
           <div className="card home-step">
             <span className="step-number">2</span>
             <div>
-              <h3>Get your meals</h3>
-              <p>See a plan made from what your supermarket has in stock.</p>
+              <h3>Answer a few questions</h3>
+              <p>People, allergies, diet and cooking time.</p>
             </div>
           </div>
           <div className="card home-step">
             <span className="step-number">3</span>
             <div>
-              <h3>Shop within budget</h3>
-              <p>Take your shopping list with you and track what you spend.</p>
+              <h3>Get your plan</h3>
+              <p>Meals from what is in stock, plus a priced shopping list.</p>
             </div>
           </div>
         </div>
@@ -91,6 +94,11 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <footer className="home-footer">
+        <span>EatEase, version 2</span>
+        <span>Prices and stock are sample data.</span>
+      </footer>
     </div>
   );
 }

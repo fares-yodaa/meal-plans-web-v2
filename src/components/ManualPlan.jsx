@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { money } from '../format.js';
+import { useConfirm } from './Dialog.jsx';
 import BudgetBar, { budgetStatus } from './BudgetBar.jsx';
 import RecipeImage from './RecipeImage.jsx';
 
@@ -10,6 +11,7 @@ const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 export default function ManualPlan({ initialData }) {
   const { id } = initialData.plan;
   const navigate = useNavigate();
+  const [confirm, confirmDialog] = useConfirm();
   const [data, setData] = useState(initialData);
   const [recipes, setRecipes] = useState([]);
   const [name, setName] = useState(initialData.plan.name);
@@ -101,7 +103,7 @@ export default function ManualPlan({ initialData }) {
   }
 
   async function handleDelete() {
-    if (!window.confirm('Delete ' + data.plan.name + ' and its meals?')) {
+    if (!(await confirm({ title: 'Delete this plan?', text: data.plan.name + ' and its meals will be removed. This cannot be undone.', action: 'Delete plan' }))) {
       return;
     }
 
@@ -164,6 +166,7 @@ export default function ManualPlan({ initialData }) {
 
   return (
     <section className="plan-detail-page">
+      {confirmDialog}
       <Link className="back-link detail-back" to="/plans">← Back to My Plans</Link>
       <div className="page-header">
         <h1 className="plan-title">{plan.name}</h1>

@@ -22,7 +22,7 @@ export default function App() {
   const { user, loading } = useAuth();
 
   return (
-    <>
+    <div className={user && user.role !== 'shopper' ? 'app-shell portal' : 'app-shell'}>
       {!loading && <Navbar key={user ? user.id : 'visitor'} />}
       <main className="container">
         <Routes>
@@ -41,10 +41,12 @@ export default function App() {
           <Route path="/kitchen" element={<ProtectedRoute roles={['shopper']}><KitchenPage /></ProtectedRoute>} />
           <Route path="/spending" element={<ProtectedRoute roles={['shopper']}><SpendingPage /></ProtectedRoute>} />
           <Route path="/products" element={<ProtectedRoute roles={['supermarket']}><StorePage /></ProtectedRoute>} />
+          <Route path="/products/new" element={<ProtectedRoute roles={['supermarket']}><StorePage key="new" adding /></ProtectedRoute>} />
+          <Route path="/products/:id/edit" element={<ProtectedRoute roles={['supermarket']}><StorePage key="edit" /></ProtectedRoute>} />
           <Route path="/supermarkets" element={<ProtectedRoute roles={['admin']}><SupermarketsPage /></ProtectedRoute>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }

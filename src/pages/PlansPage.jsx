@@ -1,12 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
-import { count, money, people as peopleText } from '../format.js';
-import BudgetBar from '../components/BudgetBar.jsx';
+import { money, people as peopleText } from '../format.js';
+import FilterChips from '../components/FilterChips.jsx';
+import { useConfirm } from '../components/Dialog.jsx';
+import BudgetBar, { budgetStatus } from '../components/BudgetBar.jsx';
+
+const DAY = 24 * 60 * 60 * 1000;
+
+const filters = {
+  all: { label: 'All', test: () => true },
+  week: { label: 'Last 7 days', test: (plan) => Date.now() - new Date(plan.created_at) < 7 * DAY },
+  month: { label: 'Last 30 days', test: (plan) => Date.now() - new Date(plan.created_at) < 30 * DAY },
+  under: { label: 'Under budget', test: (plan) => Number(plan.total_cost) <= Number(plan.budget) }
+};
 
 export default function PlansPage() {
+  const [confirm, confirmDialog] = useConfirm();
   const [plans, setPlans] = useState([]);
   const [form, setForm] = useState({ name: '', budget: '', people: '1' });
+  const [filter, setFilter] = useState('all');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [formError, setFormError] = useState('');
@@ -75,7 +88,7 @@ export default function PlansPage() {
   }
 
   async function handleDelete(plan) {
-    if (!window.confirm('Delete ' + plan.name + ' and its meals?')) {
+    if (!(await confirm({ title: 'Delete this plan?', text: plan.name + ' and its meals will be removed. This cannot be undone.', action: 'Delete plan' }))) {
       return;
     }
 
@@ -91,22 +104,86 @@ export default function PlansPage() {
     }
   }
 
+  const shown = plans.filter(filters[filter].test);
+
   return (
     <section className="plans-page">
+      {confirmDialog}
       <div className="page-header">
         <div>
-          <h1>My Plans</h1>
-          <p className="page-description">Create meal plans and keep track of what you spend.</p>
+          <h1>My saved plans</h1>
+          <p className="page-description">Every plan you make is saved here. Open one to see its meals and shopping list.</p>
         </div>
+        <Link to="/plans/new" className="btn btn-primary">+ New plan</Link>
       </div>
 
-      <div className="card generate-card">
-        <div>
-          <h2>Get a plan made for you</h2>
-          <p className="muted">Tell EatEase about your household, budget and supermarket. It chooses the meals and writes the shopping list.</p>
+      {plans.length > 0 && (
+        <FilterChips label="Show plans" value={filter} onChange={setFilter} options={Object.entries(filters).map(([key, item]) => [key, item.label + (key === 'all' ? ' (' + plans.length + ')' : '')])} />
+      )}
+
+      {deleteError && <p className="error error-banner" role="alert">{deleteError}</p>}
+      {loading ? (
+        <p className="status-message" role="status">Loading plans...</p>
+      ) : error ? (
+        <p className="error error-banner" role="alert">{error}</p>
+      ) : plans.length === 0 ? (
+        <div className="empty-state empty-dashed">
+          <h2>No saved plans yet</h2>
+          <p className="muted">Set your budget and answer 8 quick questions. EatEase will build meals that stay under your limit.</p>
+          <Link to="/plans/new" className="btn btn-primary">Create my first plan</Link>
         </div>
-        <Link to="/plans/new" className="btn btn-primary">Generate a Plan</Link>
-      </div>
+      ) : shown.length === 0 ? (
+        <div className="empty-state empty-dashed">
+          <h2>No plans match this filter</h2>
+          <p className="muted">Choose another filter to see more plans.</p>
+        </div>
+      ) : (
+        <div className="plans-grid">
+          {shown.map((plan) => {
+            const total = Number(plan.total_cost);
+            const budget = Number(plan.budget);
+            const status = budgetStatus(total, budget);
+            const remaining = budget - total;
+
+            return (
+              <article className="card plan-card" key={plan.id}>
+                <div className="plan-card-header">
+                  <h3><Link to={'/plans/' + plan.id}>{plan.name}</Link></h3>
+                  <span className={status.badgeClass}>{status.text}</span>
+                </div>
+
+                <p className="muted plan-card-source">
+                  {plan.source === 'manual' ? 'Meals chosen by you' : (plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner') + ', ' + plan.supermarket_name}, {peopleText(plan.people)}
+                </p>
+
+                <div className="plan-card-cost">
+                  <strong>{money(total)}</strong>
+                  <span>of {money(budget)}</span>
+                </div>
+
+                <BudgetBar total={total} budget={budget} label={'Budget used for ' + plan.name} mini />
+
+                <div className="plan-card-summary">
+                  <span>{Math.round(status.percentage)}% of budget used</span>
+                  <span>{remaining >= 0 ? money(remaining) + ' remaining' : money(Math.abs(remaining)) + ' over budget'}</span>
+                </div>
+
+                <div className="actions plan-card-actions">
+                  <Link className="btn btn-primary" to={'/plans/' + plan.id}>Open</Link>
+                  <button
+                    type="button"
+                    className="btn btn-danger-soft"
+                    disabled={deleting !== null}
+                    onClick={() => handleDelete(plan)}
+                  >
+                    {deleting === plan.id ? 'Deleting...' : 'Delete'}
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       <div className="card create-plan-card">
         <h2>Or choose the meals yourself</h2>
@@ -131,71 +208,6 @@ export default function PlansPage() {
           {formError && <p className="error error-banner add-error" role="alert">{formError}</p>}
         </form>
       </div>
-
-      <div className="plans-list-header">
-        <h2>Your Plans</h2>
-        {!loading && !error && (
-          <span className="badge">{count(plans.length, 'plan')}</span>
-        )}
-      </div>
-
-      {deleteError && <p className="error error-banner" role="alert">{deleteError}</p>}
-      {loading ? (
-        <p className="status-message" role="status">Loading plans...</p>
-      ) : error ? (
-        <p className="error error-banner" role="alert">{error}</p>
-      ) : plans.length === 0 ? (
-        <div className="card empty-state">
-          <h2>No meal plans yet</h2>
-          <p className="muted">Create a plan above to get started.</p>
-        </div>
-      ) : (
-        <div className="plans-grid">
-          {plans.map((plan) => {
-            const total = Number(plan.total_cost);
-            const budget = Number(plan.budget);
-            const percentage = budget > 0 ? (total / budget) * 100 : 0;
-            const remaining = budget - total;
-
-            return (
-              <article className="card plan-card" key={plan.id}>
-                <div className="plan-card-header">
-                  <h3><Link to={'/plans/' + plan.id}>{plan.name}</Link></h3>
-                  <span className="badge">{peopleText(plan.people)}</span>
-                </div>
-
-                <p className="muted plan-card-source">
-                  {plan.source === 'manual' ? 'Meals chosen by you' : (plan.source === 'ai' ? 'Chosen by AI' : 'EatEase planner') + ', ' + plan.supermarket_name}
-                </p>
-
-                <div className="plan-card-cost">
-                  <strong>{money(total)}</strong>
-                  <span>of {money(budget)}</span>
-                </div>
-
-                <BudgetBar total={total} budget={budget} label={'Budget used for ' + plan.name} mini />
-
-                <div className="plan-card-summary">
-                  <span>{Math.round(percentage)}% of budget used</span>
-                  <span>{remaining >= 0 ? money(remaining) + ' remaining' : money(Math.abs(remaining)) + ' over budget'}</span>
-                </div>
-
-                <div className="actions plan-card-actions">
-                  <Link className="btn btn-primary" to={'/plans/' + plan.id}>Open Plan</Link>
-                  <button
-                    type="button"
-                    className="btn btn-danger-soft"
-                    disabled={deleting !== null}
-                    onClick={() => handleDelete(plan)}
-                  >
-                    {deleting === plan.id ? 'Deleting...' : 'Delete'}
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
     </section>
   );
 }

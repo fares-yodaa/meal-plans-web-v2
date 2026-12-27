@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import AuthTabs from '../components/AuthTabs.jsx';
+
+const roles = [
+  ['shopper', 'Shopper', 'Plan meals on a budget'],
+  ['supermarket', 'Supermarket', 'Add products and stock']
+];
 
 export default function RegisterPage() {
   const { user, loading, register } = useAuth();
+  const [params] = useSearchParams();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState('shopper');
+  const [role, setRole] = useState(params.get('role') === 'supermarket' ? 'supermarket' : 'shopper');
   const [store, setStore] = useState({ name: '', branch: '', city: '' });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -52,23 +59,27 @@ export default function RegisterPage() {
   }
 
   return (
-    <section className="card auth-card">
+    <section className="auth-card">
+      <AuthTabs current="register" />
       <div className="auth-header">
-        <span className="brand-mark auth-mark" aria-hidden="true">E</span>
-        <p className="auth-brand">EatEase</p>
         <h1>Create your account</h1>
         <p className="auth-description">Plan your meals and stay within your budget.</p>
       </div>
       <form onSubmit={handleSubmit}>
+        <fieldset className="choices field">
+          <legend>I am a...</legend>
+          <div className="role-cards">
+            {roles.map(([value, label, hint]) => (
+              <label className="role-card" key={value}>
+                <input type="radio" name="role" value={value} checked={role === value} onChange={() => setRole(value)} />
+                <strong>{label}</strong>
+                <span>{hint}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="field">
-          <label htmlFor="role">I am a</label>
-          <select id="role" value={role} onChange={(event) => setRole(event.target.value)}>
-            <option value="shopper">Shopper planning meals</option>
-            <option value="supermarket">Supermarket selling products</option>
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="name">Name</label>
+          <label htmlFor="name">Full name</label>
           <input id="name" placeholder="Your name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={100} required />
         </div>
         <div className="field">
@@ -99,10 +110,9 @@ export default function RegisterPage() {
         )}
         {error && <p className="error error-banner" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary full-width" disabled={saving}>
-          {saving ? 'Creating account...' : 'Create Account'}
+          {saving ? 'Creating account...' : 'Create account'}
         </button>
       </form>
-      <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
     </section>
   );
 }

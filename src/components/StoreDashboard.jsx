@@ -19,17 +19,16 @@ export default function StoreDashboard() {
   return (
     <>
       {statusMessages[store.status] && <p className="alert alert-warning">{statusMessages[store.status]}</p>}
-      <article className="card dashboard-latest">
-        <p className="dashboard-label">Your supermarket</p>
+      <div className="page-header">
         <h2>{store.name}, {store.branch}</h2>
-        <div className="plan-overview-stats">
-          <div><span>Products</span><strong>{summary.products}</strong></div>
-          <div><span>Low stock</span><strong>{summary.low_stock}</strong></div>
-          <div><span>Out of stock</span><strong>{summary.out_of_stock}</strong></div>
-          <div><span>Planned by shoppers</span><strong>{money(summary.plan_value)}</strong></div>
-        </div>
-        <Link to="/products" className="btn btn-primary">Manage Products</Link>
-      </article>
+        <Link to="/products" className="btn btn-primary">Manage inventory</Link>
+      </div>
+      <div className="stat-cards">
+        <div className="card stat-card"><span>Total products</span><strong>{summary.products}</strong></div>
+        <div className="card stat-card"><span>Low stock</span><strong>{summary.low_stock}</strong></div>
+        <div className="card stat-card"><span>Out of stock</span><strong>{summary.out_of_stock}</strong></div>
+        <div className="card stat-card"><span>Planned by shoppers</span><strong>{money(summary.plan_value)}</strong></div>
+      </div>
       <section className="dashboard-other">
         <h2>Most planned products</h2>
         {popular.length === 0 ? (

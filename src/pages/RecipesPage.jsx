@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { useConfirm } from '../components/Dialog.jsx';
 import RecipeCard from '../components/RecipeCard.jsx';
+import RecipeTable from '../components/RecipeTable.jsx';
 
 export default function RecipesPage() {
   const { user } = useAuth();
   const isAdmin = user.role === 'admin';
+  const [confirm, confirmDialog] = useConfirm();
   const [recipes, setRecipes] = useState([]);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
@@ -51,7 +54,7 @@ export default function RecipesPage() {
   }
 
   async function handleDelete(recipe) {
-    if (!window.confirm('Delete ' + recipe.title + '?')) {
+    if (!(await confirm({ title: 'Delete this recipe?', text: recipe.title + ' will be removed. This cannot be undone.', action: 'Delete recipe' }))) {
       return;
     }
 
@@ -70,15 +73,16 @@ export default function RecipesPage() {
 
   return (
     <section className="recipes-page">
+      {confirmDialog}
       <div className="page-header">
         <div>
-          <h1>Recipes</h1>
-          <p className="page-description">Find meals that fit your taste and your budget.</p>
+          <h1>{isAdmin ? 'Recipes catalogue' : 'Recipes'}</h1>
+          <p className="page-description">{isAdmin ? 'Recipes that plans can use. Add your own or start from TheMealDB.' : 'Find meals that fit your taste and your budget.'}</p>
         </div>
-        {isAdmin && <Link className="btn btn-primary" to="/recipes/new">+ Add Recipe</Link>}
+        {isAdmin && <Link className="btn btn-primary" to="/recipes/new">+ Add recipe</Link>}
       </div>
 
-      <form className="card search-form recipes-search" onSubmit={handleSearch} role="search">
+      <form className="search-form" onSubmit={handleSearch} role="search">
         <label className="sr-only" htmlFor="recipe-search">Search recipes</label>
         <input
           id="recipe-search"
@@ -113,16 +117,12 @@ export default function RecipesPage() {
           <h2>No recipes found</h2>
           <p className="muted">Try another search to find a meal.</p>
         </div>
+      ) : isAdmin ? (
+        <RecipeTable recipes={recipes} onDelete={handleDelete} deleting={deleting !== null} />
       ) : (
         <div className="grid recipes-grid">
           {recipes.map((recipe) => (
-            <RecipeCard
-              key={recipe.id}
-              recipe={recipe}
-              isAdmin={isAdmin}
-              onDelete={handleDelete}
-              deleting={deleting !== null}
-            />
+            <RecipeCard key={recipe.id} recipe={recipe} />
           ))}
         </div>
       )}
