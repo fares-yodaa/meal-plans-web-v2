@@ -1,20 +1,24 @@
 import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import AuthTabs from '../components/AuthTabs.jsx';
+import FieldError from '../components/FieldError.jsx';
 
 export default function LoginPage() {
   const { user, loading, login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
-    setError('');
-
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password.');
+    const problems = {
+      ...(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) && { email: 'Enter a valid email, like name@example.com.' }),
+      ...(!password && { password: 'Password is required.' })
+    };
+    setErrors(problems);
+    if (Object.keys(problems).length > 0) {
       return;
     }
 
@@ -22,7 +26,7 @@ export default function LoginPage() {
     try {
       await login(email.trim(), password);
     } catch (err) {
-      setError(err.message);
+      setErrors({ password: err.message });
     } finally {
       setSaving(false);
     }
@@ -36,28 +40,27 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="card auth-card">
+    <section className="auth-card">
+      <AuthTabs current="login" />
       <div className="auth-header">
-        <span className="brand-mark auth-mark" aria-hidden="true">E</span>
-        <p className="auth-brand">EatEase</p>
-        <h1>Sign In</h1>
-        <p className="auth-description">Welcome back to your meal plans.</p>
+        <h1>Welcome back</h1>
+        <p className="auth-description">Sign in to see your plans and shopping lists.</p>
       </div>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="email">Email</label>
-          <input id="email" type="email" placeholder="you@example.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+          <input id="email" type="email" placeholder="name@email.com" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} aria-invalid={Boolean(errors.email)} aria-describedby="email-error" />
+          <FieldError id="email-error">{errors.email}</FieldError>
         </div>
         <div className="field">
           <label htmlFor="password">Password</label>
-          <input id="password" type="password" placeholder="Enter your password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+          <input id="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} aria-invalid={Boolean(errors.password)} aria-describedby="password-error" />
+          <FieldError id="password-error">{errors.password}</FieldError>
         </div>
-        {error && <p className="error error-banner" role="alert">{error}</p>}
         <button type="submit" className="btn btn-primary full-width" disabled={saving}>
-          {saving ? 'Signing in...' : 'Sign In'}
+          {saving ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-      <p className="auth-footer">Don't have an account? <Link to="/register">Create an account</Link></p>
     </section>
   );
 }

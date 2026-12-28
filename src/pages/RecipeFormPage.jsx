@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useLoad } from '../useLoad.js';
+import { useAuth } from '../AuthContext.jsx';
+import { EQUIPMENT } from '../options.js';
+import Choices from '../components/Choices.jsx';
 import IngredientEditor from '../components/IngredientEditor.jsx';
 
 export default function RecipeFormPage() {
   const { id } = useParams();
+  const isAdmin = useAuth().user.role === 'admin';
   const navigate = useNavigate();
   const [form, setForm] = useState({
     title: '',
@@ -20,6 +24,8 @@ export default function RecipeFormPage() {
     instructions: ''
   });
   const [ingredients, setIngredients] = useState([]);
+  const [equipment, setEquipment] = useState([]);
+  const [source, setSource] = useState('manual');
   const catalogue = useLoad('/api/ingredients');
   const [loading, setLoading] = useState(Boolean(id));
   const [loadError, setLoadError] = useState('');
@@ -58,6 +64,7 @@ export default function RecipeFormPage() {
             servings: String(recipe.servings),
             instructions: recipe.instructions || ''
           });
+          setEquipment(recipe.equipment);
           setIngredients(recipe.ingredients.map((item) => ({ ingredient_id: String(item.ingredient_id), quantity: String(item.quantity) })));
         }
       } catch (err) {
@@ -111,8 +118,11 @@ export default function RecipeFormPage() {
       title: meal.title,
       category: meal.category,
       description: meal.description,
-      image_url: meal.image_url
+      image_url: meal.image_url,
+      cuisine: meal.cuisine,
+      instructions: meal.instructions
     }));
+    setSource('themealdb');
     setError('');
   }
 
@@ -147,6 +157,10 @@ export default function RecipeFormPage() {
       setError('Category must be 100 characters or fewer.');
       return;
     }
+    if (!isAdmin && ingredients.length === 0) {
+      setError('Add at least one ingredient, so the recipe can be used in plans.');
+      return;
+    }
     if (ingredients.some((item) => !item.ingredient_id || !(Number(item.quantity) > 0))) {
       setError('Choose every ingredient and give it an amount above 0, or remove the row.');
       return;
@@ -167,6 +181,8 @@ export default function RecipeFormPage() {
           prep_minutes: Number(form.prep_minutes),
           servings: Number(form.servings),
           instructions: form.instructions.trim(),
+          equipment,
+          source,
           ingredients: ingredients.map((item) => ({ ingredient_id: Number(item.ingredient_id), quantity: Number(item.quantity) }))
         })
       });
@@ -182,18 +198,18 @@ export default function RecipeFormPage() {
 
   return (
     <section className="recipe-form-page">
-      <Link className="back-link detail-back" to="/recipes">← Back to Recipes</Link>
+      <Link className="back-link detail-back" to="/recipes">← Back to recipes</Link>
       <div className="page-header">
         <div>
-          <h1>{id ? 'Edit Recipe' : 'Add Recipe'}</h1>
+          <h1>{id ? 'Edit recipe' : isAdmin ? 'Add recipe' : 'Suggest a recipe'}</h1>
           <p className="page-description">
-            {id ? 'Update the details, photo and cost of this recipe.' : 'Add a recipe for shoppers to plan their meals.'}
+            {id ? 'Update the details, photo and cost of this recipe.' : isAdmin ? 'Add a recipe for shoppers to plan their meals.' : 'An admin checks your recipe before shoppers can see it.'}
           </p>
         </div>
       </div>
 
-      <div className="recipe-layout">
-        <div className="card mealdb-card">
+      <div className={isAdmin ? 'recipe-layout' : undefined}>
+        {isAdmin && <div className="card mealdb-card">
           <h2>Find a recipe on TheMealDB</h2>
           <p className="mealdb-description">Choose a result to fill in the recipe details.</p>
           <form className="search-form mealdb-search" onSubmit={handleSearch} noValidate>
@@ -225,15 +241,15 @@ export default function RecipeFormPage() {
                   event.stopPropagation();
                   useRecipe(meal);
                 }}>
-                  Use Recipe
+                  Use recipe
                 </button>
               </div>
             ))}
           </div>
-        </div>
+        </div>}
 
         <div className="card recipe-form">
-          <h2>Recipe Details</h2>
+          <h2>Recipe details</h2>
           {loading ? (
             <p className="status-message" role="status">Loading recipe...</p>
           ) : loadError ? (
@@ -308,6 +324,7 @@ export default function RecipeFormPage() {
                   <input id="servings" name="servings" type="number" min={1} value={form.servings} onChange={handleChange} />
                 </div>
               </div>
+              <Choices legend="Can be cooked with" options={EQUIPMENT} selected={equipment} onChange={setEquipment} hint="Tick everything that works on its own. Leave empty when it needs no cooking." />
               <IngredientEditor catalogue={catalogue.data?.ingredients || []} rows={ingredients} onChange={setIngredients} />
               <div className="field">
                 <label htmlFor="instructions">How to make it</label>
@@ -315,7 +332,7 @@ export default function RecipeFormPage() {
               </div>
               {error && <p className="error error-banner" role="alert">{error}</p>}
               <div className="actions recipe-form-actions">
-                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Recipe'}</button>
+                <button type="submit" className="btn btn-primary" disabled={saving}>{saving ? 'Saving...' : isAdmin ? 'Save recipe' : 'Send for approval'}</button>
                 <Link className="btn btn-secondary" to="/recipes">Cancel</Link>
               </div>
             </form>
