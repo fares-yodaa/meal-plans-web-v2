@@ -25,17 +25,17 @@ export default function StoreCompare({ path, busy, onMove, version }) {
 
   return (
     <div className="card compare-card">
-      <h2>Compare Supermarkets</h2>
+      <h2>Compare supermarkets</h2>
       <p className="muted">See what the same meals cost in each supermarket.</p>
       <ErrorMessage>{error}</ErrorMessage>
       {!stores ? (
         <button type="button" className="btn btn-secondary full-width" onClick={handleCompare} disabled={busy || loading}>
-          {loading ? 'Comparing...' : 'Compare Prices'}
+          {loading ? 'Comparing...' : 'Compare prices'}
         </button>
       ) : (
         <ul className="simple-list">
           {stores.map((store) => (
-            <li key={store.id}>
+            <li key={store.id ?? 'several'}>
               <span>
                 <strong>{store.name}</strong>
                 <br />

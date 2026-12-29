@@ -50,16 +50,16 @@ export function AuthProvider({ children }) {
     setUser(null);
   }
 
-  async function updateName(name) {
+  async function updateAccount(changes) {
     const data = await api('/api/auth/me', {
       method: 'PATCH',
-      body: JSON.stringify({ name })
+      body: JSON.stringify(changes)
     });
     setUser(data.user);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateName }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateAccount }}>
       {children}
     </AuthContext.Provider>
   );

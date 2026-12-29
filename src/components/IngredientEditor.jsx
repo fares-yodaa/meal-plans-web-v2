@@ -23,7 +23,7 @@ export default function IngredientEditor({ catalogue, rows, onChange }) {
           </div>
         );
       })}
-      <button type="button" className="btn btn-secondary" onClick={() => onChange([...rows, { ingredient_id: '', quantity: '' }])}>Add Ingredient</button>
+      <button type="button" className="btn btn-secondary" onClick={() => onChange([...rows, { ingredient_id: '', quantity: '' }])}>Add ingredient</button>
     </fieldset>
   );
 }

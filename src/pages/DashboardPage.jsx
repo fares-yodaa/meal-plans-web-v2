@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
-import { count, money, people } from '../format.js';
+import { money, people } from '../format.js';
 import BudgetBar, { budgetStatus } from '../components/BudgetBar.jsx';
+import AdminDashboard from '../components/AdminDashboard.jsx';
 import StoreDashboard from '../components/StoreDashboard.jsx';
+
+const SHOWN_PLANS = 3;
 
 const intros = {
   shopper: 'Here is an overview of your meal plans and spending.',
@@ -17,12 +20,11 @@ export default function DashboardPage() {
   const isAdmin = user.role === 'admin';
   const isStore = user.role === 'supermarket';
   const [plans, setPlans] = useState([]);
-  const [counts, setCounts] = useState({ users: 0, recipes: 0, supermarkets: 0, pending: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (isStore) {
+    if (user.role !== 'shopper') {
       return undefined;
     }
     let active = true;
@@ -31,26 +33,9 @@ export default function DashboardPage() {
       setLoading(true);
       setError('');
       try {
-        if (isAdmin) {
-          const [usersData, recipesData, storesData] = await Promise.all([
-            api('/api/users'),
-            api('/api/recipes'),
-            api('/api/supermarkets')
-          ]);
-          if (active) {
-            setCounts({
-              users: usersData.users.length,
-              recipes: recipesData.recipes.length,
-              supermarkets: storesData.supermarkets.length,
-              pending: storesData.supermarkets.filter((store) => store.status === 'pending').length
-            });
-          }
-        } else {
-          const data = await api('/api/plans');
-          if (active) {
-            const sorted = [...data.plans].sort((a, b) => b.id - a.id);
-            setPlans(sorted);
-          }
+        const data = await api('/api/plans');
+        if (active) {
+          setPlans([...data.plans].sort((a, b) => b.id - a.id));
         }
       } catch (err) {
         if (active) {
@@ -67,10 +52,10 @@ export default function DashboardPage() {
     return () => {
       active = false;
     };
-  }, [isAdmin, isStore, user.id]);
+  }, [user.role, user.id]);
 
   const latest = plans[0];
-  const otherPlans = plans.slice(1);
+  const otherPlans = plans.slice(1, 1 + SHOWN_PLANS);
   const total = latest ? Number(latest.total_cost) : 0;
   const budget = latest ? Number(latest.budget) : 0;
   const remaining = budget - total;
@@ -81,50 +66,24 @@ export default function DashboardPage() {
     <section>
       <div className="page-header dashboard-header">
         <div>
-          <h1>Welcome back, {user.name}</h1>
+          <h1>{user.role === 'shopper' ? 'Welcome back, ' + user.name : 'Dashboard'}</h1>
           <p className="muted">
             {intros[user.role]}
           </p>
         </div>
         {user.role === 'shopper' && (
-          <Link to="/plans/new" className="btn btn-primary">New plan</Link>
+          <Link to="/plans/new" className="btn btn-primary">+ New plan</Link>
         )}
       </div>
 
       {isStore ? (
         <StoreDashboard />
+      ) : isAdmin ? (
+        <AdminDashboard />
       ) : loading ? (
         <p>Loading dashboard...</p>
       ) : error ? (
         <p className="error error-banner" role="alert">{error}</p>
-      ) : isAdmin ? (
-        <div className="dashboard-stats">
-          <article className="card dashboard-stat">
-            <h2>Total Users</h2>
-            <p className="stat-number">{counts.users}</p>
-            <p className="muted">People with an EatEase account.</p>
-            <div className="actions dashboard-actions">
-              <Link to="/users" className="btn btn-primary">Manage Users</Link>
-            </div>
-          </article>
-          <article className="card dashboard-stat">
-            <h2>Supermarkets</h2>
-            <p className="stat-number">{counts.supermarkets}</p>
-            <p className="muted">{counts.pending === 0 ? 'All supermarkets are reviewed.' : count(counts.pending, 'supermarket') + ' waiting for approval.'}</p>
-            <div className="actions dashboard-actions">
-              <Link to="/supermarkets" className="btn btn-primary">Manage Supermarkets</Link>
-            </div>
-          </article>
-          <article className="card dashboard-stat">
-            <h2>Total Recipes</h2>
-            <p className="stat-number">{counts.recipes}</p>
-            <p className="muted">Recipes available for meal planning.</p>
-            <div className="actions dashboard-actions">
-              <Link to="/recipes" className="btn btn-primary">Manage Recipes</Link>
-              <Link to="/recipes/new" className="btn btn-secondary">Add Recipe</Link>
-            </div>
-          </article>
-        </div>
       ) : plans.length === 0 ? (
         <div className="card dashboard-empty">
           <h2>Your first meal plan starts here</h2>
@@ -158,7 +117,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="dashboard-actions">
-              <Link to={'/plans/' + latest.id} className="btn btn-primary">Open Plan</Link>
+              <Link to={'/plans/' + latest.id} className="btn btn-primary">Open plan</Link>
             </div>
           </article>
 
@@ -181,7 +140,7 @@ export default function DashboardPage() {
                         {money(plan.total_cost)} of {money(plan.budget)} | {people(plan.people)}
                       </p>
                     </div>
-                    <Link to={'/plans/' + plan.id} className="btn btn-secondary">Open Plan</Link>
+                    <Link to={'/plans/' + plan.id} className="btn btn-secondary">Open plan</Link>
                   </article>
                 ))}
               </div>

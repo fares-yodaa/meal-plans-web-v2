@@ -1,5 +1,9 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:4000';
 
+export function photoUrl(productId, version) {
+  return API_URL + '/api/product-photos/' + productId + '?v=' + version;
+}
+
 export async function downloadFile(path, fileName) {
   let response;
   try {
